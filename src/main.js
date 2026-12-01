@@ -1,5 +1,6 @@
 import './style.css'
 import { folioDesdeSesion } from './data/folio'
+import { getInstallmentsInfo } from './data/installments'
 import {
   CANTIDAD_MAXIMA,
   CROSS_SELL,
@@ -13,6 +14,7 @@ import {
   isPromoActiva,
   limiteCompra,
   msRestantesPromo,
+  precioUnitario,
   productosActivos,
 } from './data/pricing'
 
@@ -509,6 +511,8 @@ function updateCartUI() {
       <span class="font-heading tracking-wider uppercase">Total</span>
       <span class="font-heading">$${total.toLocaleString('es-MX')} MXN</span>
     </div>`
+  const msiCarrito = htmlMsi(total, 'justify-end text-right')
+  if (msiCarrito) html = html.replace(/mb-5 pb-4 border-b border-gray-100 text-sm">/, 'mb-1 text-sm">') + msiCarrito.replace('class="msi-aviso', 'class="mb-5 pb-4 border-b border-gray-100 msi-aviso')
 
   cartFooter.querySelector('.cart-totals').innerHTML = html
 
@@ -653,6 +657,15 @@ const productModalOverlay = document.getElementById('product-modal-overlay')
 const productModalClose = document.getElementById('product-modal-close')
 const productModalImage = document.getElementById('product-modal-image')
 const productModalName = document.getElementById('product-modal-name')
+const ICONO_TARJETA = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>'
+
+// Aviso discreto de MSI sobre el monto efectivo (ya con descuento). '' si no aplica.
+function htmlMsi(montoMxn, clase = '') {
+  const info = getInstallmentsInfo(montoMxn)
+  if (!info) return ''
+  return `<p class="msi-aviso flex items-center gap-1.5 text-xs text-gray-500 ${clase}">${ICONO_TARJETA}<span>${info.texto} <span class="tabular-nums whitespace-nowrap">de $${info.mensual.toLocaleString('es-MX')} MXN</span></span></p>`
+}
+
 const productModalPrice = document.getElementById('product-modal-price')
 const productModalDesc = document.getElementById('product-modal-desc')
 const productModalMeta = document.getElementById('product-modal-meta')
@@ -687,7 +700,12 @@ function openDetail(producto, trigger) {
 
 
   productModalName.textContent = producto.nombre
-  productModalPrice.innerHTML = `$${producto.precio.toLocaleString('es-MX')}<span class="font-body text-xs text-gray-500 ml-1 tracking-normal">MXN</span>`
+  const precioFinal = precioUnitario(producto.precio)
+  const conPromo = precioFinal !== producto.precio
+  productModalPrice.innerHTML = (conPromo
+    ? `<span class="font-body text-xs text-gray-400 line-through mr-1.5 tracking-normal tabular-nums">$${producto.precio.toLocaleString('es-MX')}</span>`
+    : '') + `$${precioFinal.toLocaleString('es-MX')}<span class="font-body text-xs text-gray-500 ml-1 tracking-normal">MXN</span>`
+  document.getElementById('product-modal-msi').innerHTML = htmlMsi(precioFinal)
   productModalDesc.textContent = producto.descripcion || ''
 
   const coloresEl = document.getElementById('product-modal-colores')

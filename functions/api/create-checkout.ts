@@ -164,7 +164,7 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
     } catch (error) {
       // Si la cuenta de Stripe aún no tiene MSI habilitado, el pago no debe fallar: se reintenta sin MSI.
       if (error instanceof StripeError && error.status === 400 && /installment/i.test(`${error.code} ${error.message}`)) {
-        console.warn(`MSI no disponible en esta cuenta de Stripe (${error.message}); se crea la sesión sin MSI`)
+        console.error(`MSI NO ACTIVO: Stripe rechazó installments (${error.code}: ${error.message}). Revisa Meses sin intereses en el Dashboard (¿modo live o test?). Se crea la sesión sin MSI`)
         const sinMsi = new URLSearchParams(params)
         sinMsi.delete(CLAVE_MSI)
         sesion = await crearSesion(env, sinMsi)
@@ -182,6 +182,9 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
       )
     }
     throw error
+  }
+  if (sesion.payment_method_options?.card?.installments?.enabled === false) {
+    console.error('MSI NO ACTIVO: Stripe creó la sesión con installments deshabilitado. Revisa la configuración de Meses sin intereses en el Dashboard')
   }
   if (!sesion.url) {
     throw new AppError(502, 'stripe_sin_url', 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.')

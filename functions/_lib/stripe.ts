@@ -22,6 +22,7 @@ export interface SesionStripe {
   payment_status?: string
   created?: number
   amount_total?: number | null
+  payment_method_options?: { card?: { installments?: { enabled?: boolean | null } | null } | null } | null
   metadata?: Record<string, string> | null
   customer_details?: { email?: string | null } | null
   shipping_details?: DetalleEnvioStripe | null

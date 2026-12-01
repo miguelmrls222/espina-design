@@ -152,9 +152,26 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
   params.set(`line_items[${indiceEnvio}][price_data][unit_amount]`, String(costoEnvio * 100))
   params.set(`line_items[${indiceEnvio}][quantity]`, '1')
 
+  // Meses sin intereses (MSI): Stripe solo los ofrece con tarjeta de crédito mexicana y en MXN. El monto que
+  // evalúa Stripe es el total de la sesión: líneas con el descuento ya aplicado (precioUnitario) más el envío.
+  const CLAVE_MSI = 'payment_method_options[card][installments][enabled]'
+  if (MONEDA === 'MXN') params.set(CLAVE_MSI, 'true')
+
   let sesion
   try {
-    sesion = await crearSesion(env, params)
+    try {
+      sesion = await crearSesion(env, params)
+    } catch (error) {
+      // Si la cuenta de Stripe aún no tiene MSI habilitado, el pago no debe fallar: se reintenta sin MSI.
+      if (error instanceof StripeError && error.status === 400 && /installment/i.test(`${error.code} ${error.message}`)) {
+        console.warn(`MSI no disponible en esta cuenta de Stripe (${error.message}); se crea la sesión sin MSI`)
+        const sinMsi = new URLSearchParams(params)
+        sinMsi.delete(CLAVE_MSI)
+        sesion = await crearSesion(env, sinMsi)
+      } else {
+        throw error
+      }
+    }
   } catch (error) {
     if (error instanceof StripeError) {
       throw new AppError(

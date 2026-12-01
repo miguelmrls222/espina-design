@@ -172,3 +172,49 @@ test('bloquea orígenes distintos, JSON inválido, payload enorme y método inco
   assert.equal(get.status, 405)
   assert.equal(get.headers.get('allow'), 'POST')
 })
+
+test('MSI: activa installments, en MXN, y el monto que ve Stripe es el total con descuento y envío', async () => {
+  const mock = instalarFetch([...skydropOk, stripeOk])
+  restaurar = mock.restaurar
+  const respuesta = await onRequest(contexto(peticionJson(URL_CHECKOUT, {
+    ...base,
+    items: [{ slug: 'tarjetero-cactus', color: 'verde', cantidad: 2 }, { slug: 'llavero-espina', color: 'negro', cantidad: 1 }],
+  }), ENV))
+  assert.equal(respuesta.status, 200)
+  const params = new URLSearchParams(mock.llamadas.find(l => l.url.endsWith('/checkout/sessions'))?.body)
+  assert.equal(params.get('payment_method_options[card][installments][enabled]'), 'true')
+  assert.equal(params.get('mode'), 'payment')
+  assert.match(params.get('success_url') ?? '', /\/gracias\?exito=1&session_id=\{CHECKOUT_SESSION_ID\}$/)
+  // todas las líneas (productos y envío) en pesos
+  const monedas = [...params.entries()].filter(([k]) => k.endsWith('[price_data][currency]')).map(([, v]) => v)
+  assert.ok(monedas.length >= 3 && monedas.every(m => m === 'mxn'))
+  // total que Stripe suma = totales del sitio (con la promo vigente) + envío
+  let sumaStripe = 0
+  for (let i = 0; params.has(`line_items[${i}][price_data][unit_amount]`); i++) {
+    sumaStripe += Number(params.get(`line_items[${i}][price_data][unit_amount]`)) * Number(params.get(`line_items[${i}][quantity]`))
+  }
+  const ahora = Date.now()
+  const esperado = (precioUnitario(489, ahora) * 2 + precioUnitario(180, ahora)) * 100 + Number(params.get("line_items[2][price_data][unit_amount]"))
+  assert.equal(sumaStripe, esperado)
+  if (isPromoActiva(ahora)) assert.equal(precioUnitario(489, ahora), Math.round(489 * 0.7))
+})
+
+test('MSI: si la cuenta de Stripe no lo tiene habilitado, reintenta sin MSI y el pago sigue', async () => {
+  let intentos = 0
+  const rechazaMsi = (l: { url: string; method: string; body: string }) => {
+    if (!(l.url.endsWith('/checkout/sessions') && l.method === 'POST')) return undefined
+    intentos++
+    return l.body.includes('installments')
+      ? { status: 400, body: { error: { code: 'parameter_invalid_empty', message: 'Installments are not enabled for this account' } } }
+      : { body: { id: 'cs_test_1234567890', url: 'https://checkout.stripe.com/c/pay/cs_test' } }
+  }
+  const mock = instalarFetch([...skydropOk, rechazaMsi])
+  restaurar = mock.restaurar
+  const respuesta = await onRequest(contexto(peticionJson(URL_CHECKOUT, {
+    ...base, items: [{ slug: 'tarjetero-cactus', color: 'verde', cantidad: 1 }],
+  }), ENV))
+  assert.equal(respuesta.status, 200)
+  assert.equal(intentos, 2)
+  const sesiones = mock.llamadas.filter(l => l.url.endsWith('/checkout/sessions'))
+  assert.ok(!sesiones[1].body.includes('installments'))
+})

@@ -185,6 +185,7 @@ test('MSI: activa installments, en MXN, y el monto que ve Stripe es el total con
   assert.equal(params.get('payment_method_options[card][installments][enabled]'), 'true')
   assert.equal(params.get('mode'), 'payment')
   assert.equal(params.get('adaptive_pricing[enabled]'), 'false')
+  assert.equal(params.get('payment_method_types[0]'), 'card')
   assert.match(params.get('success_url') ?? '', /\/gracias\?exito=1&session_id=\{CHECKOUT_SESSION_ID\}$/)
   // todas las líneas (productos y envío) en pesos
   const monedas = [...params.entries()].filter(([k]) => k.endsWith('[price_data][currency]')).map(([, v]) => v)

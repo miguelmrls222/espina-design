@@ -143,3 +143,13 @@ test('CMS: campo opcional de texto libre "dimensiones" y se muestra en la ficha 
   assert.match(bloque, /required: false/)
   assert.match(js, /producto\.dimensiones && String\(producto\.dimensiones\)\.trim\(\)/)
 })
+
+test('barra promocional: roja, 30% en toda la tienda y cuenta regresiva que no se detiene', () => {
+  assert.match(html, /id="promo-bar" class="[^"]*bg-\[#B91C1C\][^"]*"/)
+  assert.match(html, />🔥 30% OFF</)
+  assert.match(html, /EN TODA LA TIENDA/)
+  assert.equal((html.match(/id="promo-bar"/g) || []).length, 1)
+  const timer = js.slice(js.indexOf('function updatePromoTimer'), js.indexOf('updatePromoTimer()\nconst _promoInterval'))
+  assert.doesNotMatch(timer, /clearInterval/)
+  assert.match(timer, /Math\.ceil\(msRestantesPromo\(\) \/ 1000\)/)
+})

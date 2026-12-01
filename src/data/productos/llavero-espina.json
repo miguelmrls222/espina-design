@@ -1,0 +1,21 @@
+{
+  "nombre": "Llavero Espina",
+  "slug": "llavero-espina",
+  "fotos": [
+    "/images/products/llavero-espina.jpg"
+  ],
+  "precio": 180,
+  "colores": [
+    "negro",
+    "cafe oscuro",
+    "vino",
+    "gris",
+    "verde"
+  ],
+  "descripcion": "Llavero practico y funcional para portar tus llaves con mucha personalidad.",
+  "categoria": "accesorios",
+  "cantidad_disponible": 5,
+  "stock": "disponible",
+  "destacado": false,
+  "activo": true
+}

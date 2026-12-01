@@ -156,6 +156,8 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
   // evalúa Stripe es el total de la sesión: líneas con el descuento ya aplicado (precioUnitario) más el envío.
   const CLAVE_MSI = 'payment_method_options[card][installments][enabled]'
   if (MONEDA === 'MXN') params.set(CLAVE_MSI, 'true')
+  // Adaptive Pricing convierte la moneda según el país del cliente y choca con MSI: el sitio cobra siempre en MXN.
+  params.set('adaptive_pricing[enabled]', 'false')
 
   let sesion
   try {

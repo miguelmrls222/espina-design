@@ -657,13 +657,13 @@ const productModalOverlay = document.getElementById('product-modal-overlay')
 const productModalClose = document.getElementById('product-modal-close')
 const productModalImage = document.getElementById('product-modal-image')
 const productModalName = document.getElementById('product-modal-name')
-const ICONO_TARJETA = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>'
+const ICONO_TARJETA = '<svg class="w-3.5 h-3.5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>'
 
 // Aviso discreto de MSI sobre el monto efectivo (ya con descuento). '' si no aplica.
 function htmlMsi(montoMxn, clase = '') {
   const info = getInstallmentsInfo(montoMxn)
   if (!info) return ''
-  return `<p class="msi-aviso flex items-center gap-1.5 text-xs text-gray-500 ${clase}">${ICONO_TARJETA}<span>${info.texto} <span class="tabular-nums whitespace-nowrap">de $${info.mensual.toLocaleString('es-MX')} MXN</span></span></p>`
+  return `<p class="msi-aviso flex items-center gap-1.5 text-xs text-gray-500 ${clase}">${ICONO_TARJETA}<span class="min-w-0">Hasta <span class="font-medium text-gray-700">${info.meses} meses sin intereses</span> de <span class="font-medium text-gray-700 tabular-nums whitespace-nowrap">$${info.mensual.toLocaleString('es-MX')} MXN</span></span></p>`
 }
 
 const productModalPrice = document.getElementById('product-modal-price')

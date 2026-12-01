@@ -515,6 +515,11 @@ function updateCartUI() {
   if (msiCarrito) html = html.replace(/mb-5 pb-4 border-b border-gray-100 text-sm">/, 'mb-1 text-sm">') + msiCarrito.replace('class="msi-aviso', 'class="mb-5 pb-4 border-b border-gray-100 msi-aviso')
 
   cartFooter.querySelector('.cart-totals').innerHTML = html
+  const notaPago = document.getElementById('cart-pago-nota')
+  if (notaPago) {
+    notaPago.textContent = 'Pago con tarjeta en pesos mexicanos (MXN)' +
+      (getInstallmentsInfo(total) ? ' · Meses sin intereses con tarjetas participantes' : '')
+  }
 
   // ─── Envío gratis ───
   const envioMeta = ENVIO_GRATIS_MINIMO

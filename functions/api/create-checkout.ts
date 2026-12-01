@@ -122,6 +122,7 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
   const origen = new URL(request.url).origin
   const params = new URLSearchParams()
   params.set('mode', 'payment')
+  params.set('payment_method_types[0]', 'card')
   params.set('success_url', `${origen}/gracias?exito=1&session_id={CHECKOUT_SESSION_ID}`)
   params.set('cancel_url', `${origen}/tienda?cancelado=1`)
   params.set('shipping_address_collection[allowed_countries][0]', 'MX')

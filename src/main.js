@@ -1331,19 +1331,16 @@ function updatePromoTimer() {
   }
 
   if (!_promoState) {
+    // Antes del 1 de diciembre o después del 31: barra oculta. El intervalo sigue vivo (1 vez por segundo)
+    // para que la barra aparezca sola si la página se queda abierta al empezar la promo.
     bar.classList.add('hidden')
     document.getElementById('site-header')?.removeAttribute('data-promo-active')
-    clearInterval(_promoInterval)
     return
   }
 
-  const remaining = Math.floor(msRestantesPromo() / 1000)
-
-  if (remaining <= 0) {
-    bar.classList.add('hidden')
-    clearInterval(_promoInterval)
-    return
-  }
+  // ceil: nunca muestra 00:00:00:00 mientras la promo siga activa; en cuanto termina el ciclo de 3 días
+  // vuelve a 02:23:59:59 (msRestantesPromo reinicia solo).
+  const remaining = Math.max(1, Math.ceil(msRestantesPromo() / 1000))
 
   const days = Math.floor(remaining / 86400)
   const hours = Math.floor((remaining % 86400) / 3600)
@@ -1369,7 +1366,7 @@ function updatePromoTimer() {
     }
   }
 
-  if (subtext) subtext.textContent = 'POR TIEMPO LIMITADO'
+  if (subtext) subtext.innerHTML = 'EN TODA LA TIENDA<span class="hidden sm:inline"> · TERMINA EN</span>'
   bar.classList.remove('hidden')
   document.getElementById('site-header')?.setAttribute('data-promo-active', '')
 }

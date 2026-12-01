@@ -37,39 +37,46 @@ export const CATALOGO: readonly Producto[] = [
     "dimensiones": "10 cm × 8 cm"
   },
   {
-    "precio": 589,
-    "destacado": false,
-    "nombre": "Tarjetero Agave",
-    "slug": "tarjetero-agave",
-    "descripcion": "Tarjetero muy practico y sencillo para billetes doblados y 8-10 tarjetas cómodamente. Ideal para personas prácticas.",
+    "nombre": "Cartera Pitahaya Mini",
+    "slug": "cartera-pm",
     "fotos": [
-      "/images/products/img_7196-2.jpg"
+      "/images/products/cartera-pitahaya-mini-1.jpg",
+      "/images/products/cartera-pitahaya-mini-2.jpg",
+      "/images/products/cartera-pitahaya-mini-3.jpg",
+      "/images/products/cartera-pitahaya-mini-4.jpg"
     ],
+    "precio": 1199,
     "colores": [
-      "verde",
-      "gris",
-      "vino",
-      "cafe oscuro"
+      "vino"
     ],
-    "activo": true,
+    "descripcion": "Esta cartera cuenta con cinco compartimentos; el principal que es para billetes doblados, uno con zipper para monedas, y tres mas para tarjetas. Con un diseño muy particular pero sencillo; te durara toda la vida.",
     "categoria": "billeteras",
-    "materiales": "Cuero",
-    "dimensiones": "11 cm × 7 cm",
+    "cantidad_disponible": 1,
     "stock": "disponible",
-    "resenas": [
-      {
-        "nombre": "María L.",
-        "puntuacion": 5,
-        "texto": "Práctico y bonito. Cabe todo lo esencial sin ser voluminoso.",
-        "fecha": "Abr 2026"
-      },
-      {
-        "nombre": "Pedro G.",
-        "puntuacion": 4,
-        "texto": "Buen material, me gustó el diseño. Llegó antes de lo esperado.",
-        "fecha": "Mar 2026"
-      }
-    ]
+    "materiales": "Cuero vacuno 100%",
+    "destacado": true,
+    "activo": true
+  },
+  {
+    "nombre": "Llavero Espina",
+    "slug": "llavero-espina",
+    "fotos": [
+      "/images/products/llavero-espina.jpg"
+    ],
+    "precio": 180,
+    "colores": [
+      "negro",
+      "cafe oscuro",
+      "vino",
+      "gris",
+      "verde"
+    ],
+    "descripcion": "Llavero practico y funcional para portar tus llaves con mucha personalidad.",
+    "categoria": "accesorios",
+    "cantidad_disponible": 5,
+    "stock": "disponible",
+    "destacado": false,
+    "activo": true
   },
   {
     "precio": 489,
@@ -152,7 +159,6 @@ export const CATALOGO: readonly Producto[] = [
 ]
 
 export const CROSS_SELL: readonly string[] = [
-  "tarjetero-agave",
   "tarjetero-cactus",
   "billetera-sahuaro"
 ]

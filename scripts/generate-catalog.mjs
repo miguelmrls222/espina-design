@@ -76,12 +76,55 @@ if (!Array.isArray(slugsCrossSell) || slugsCrossSell.some(slug => typeof slug !=
   throw new Error('cross-sell.json debe ser un arreglo de slugs o { "items": [...] }')
 }
 
+// Un producto borrado desde el CMS no debe romper el sitio por seguir en la lista de recomendados.
+const slugsExistentes = new Set(productos.map(p => p.slug))
+const desconocidos = slugsCrossSell.filter(slug => !slugsExistentes.has(slug))
+if (desconocidos.length) console.warn(`Aviso: cross-sell.json menciona productos que ya no existen y se omiten: ${desconocidos.join(', ')}`)
+const crossSellValidos = slugsCrossSell.filter(slug => slugsExistentes.has(slug))
+
 const contenido = `import type { Producto } from './types'
 
 export const CATALOGO: readonly Producto[] = ${JSON.stringify(productos, null, 2)}
 
-export const CROSS_SELL: readonly string[] = ${JSON.stringify(slugsCrossSell, null, 2)}
+export const CROSS_SELL: readonly string[] = ${JSON.stringify(crossSellValidos, null, 2)}
 `
 
 writeFileSync(salida, contenido)
 console.log(`catalog.generated.ts: ${archivos.length} productos`)
+
+// ─── Datos estructurados (Google): la lista de productos del index.html se regenera con el catálogo ───
+const rutaIndex = join(raiz, 'index.html')
+const html = readFileSync(rutaIndex, 'utf8')
+const patron = /(<script type="application\/ld\+json">\s*)(\{[^<]*?"@type":\s*"ItemList"[^<]*?\})(\s*<\/script>)/
+const coincidencia = html.match(patron)
+if (!coincidencia) {
+  console.warn('Aviso: no encontré el bloque JSON-LD ItemList en index.html; no se actualizó')
+} else {
+  const lista = JSON.parse(coincidencia[2])
+  const activos = productos.filter(p => p.activo !== false)
+  lista.itemListElement = activos.map((p, i) => {
+    const agotado = p.stock === 'agotado' || p.cantidad_disponible === 0
+    return {
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'Product',
+        name: p.nombre,
+        image: `https://espinadesign.com${p.fotos[0]}`,
+        description: p.descripcion,
+        sku: p.slug,
+        brand: { '@type': 'Brand', name: 'Espina Design' },
+        offers: {
+          '@type': 'Offer',
+          price: String(p.precio),
+          priceCurrency: 'MXN',
+          availability: agotado ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        },
+      },
+    }
+  })
+  const bloque = JSON.stringify(lista, null, 2).split('\n').map((l, i) => (i === 0 ? l : '    ' + l)).join('\n')
+  const nuevo = html.replace(patron, (_, a, __, c) => a + bloque + c)
+  if (nuevo !== html) writeFileSync(rutaIndex, nuevo)
+  console.log(`index.html: JSON-LD con ${activos.length} productos`)
+}

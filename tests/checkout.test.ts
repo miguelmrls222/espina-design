@@ -54,7 +54,7 @@ test('envío gratis cuando el total alcanza el mínimo', async () => {
   restaurar = mock.restaurar
   const respuesta = await onRequest(contexto(peticionJson(URL_CHECKOUT, {
     ...base,
-    items: [{ slug: 'tarjetero-agave', color: 'gris', cantidad: 3 }], // sin límite de piezas y 3 × precio ≥ mínimo
+    items: [{ slug: 'tarjetero-cactus', color: 'gris', cantidad: 5 }], // sin límite de piezas; con o sin promo supera el mínimo
   }), ENV))
   assert.equal(respuesta.status, 200)
   const params = new URLSearchParams(mock.llamadas.find(l => l.url.endsWith('/checkout/sessions'))?.body)

@@ -10,33 +10,65 @@ import {
   buscarProductoPorSlug,
   calcularTotales,
   isPromoActiva,
+  msRestantesPromo,
   precioUnitario,
 } from '../src/data/pricing'
 import { validarMetadata } from '../functions/_lib/metadata'
 import { AppError } from '../functions/_lib/http'
 
-const antes = Date.parse('2026-05-31T23:59:58-07:00')
-const despues = Date.parse('2026-06-01T00:00:00-07:00')
+const antes = Date.parse('2026-12-31T23:59:58-07:00') // último segundo de la promo
+const despues = Date.parse('2027-01-01T00:00:00-07:00')
+const previa = Date.parse('2026-11-30T23:59:59-07:00')
+const inicio = Date.parse('2026-12-01T00:00:00-07:00')
+const DIA = 24 * 60 * 60 * 1000
 
-test('la promo usa una sola referencia horaria', () => {
-  assert.equal(PROMO.expiraEn, '2026-05-31T23:59:59-07:00')
+test('la promo de diciembre: 30%, del 1 al 31 de diciembre de 2026, en una sola referencia horaria', () => {
+  assert.equal(PROMO.porcentaje, 30)
+  assert.equal(PROMO.inicia, '2026-12-01T00:00:00-07:00')
+  assert.equal(PROMO.termina, '2027-01-01T00:00:00-07:00')
+  assert.equal(isPromoActiva(previa), false)
+  assert.equal(isPromoActiva(inicio), true)
   assert.equal(isPromoActiva(antes), true)
   assert.equal(isPromoActiva(despues), false)
 })
 
-test('precios con y sin promo', () => {
-  assert.equal(precioUnitario(489, antes), 391)
+test('cuenta regresiva: ciclos de 3 días que se reinician sin llegar a 0 ni ser negativos', () => {
+  assert.equal(msRestantesPromo(inicio), 3 * DIA)
+  assert.equal(msRestantesPromo(inicio + DIA), 2 * DIA)
+  assert.equal(msRestantesPromo(inicio + 3 * DIA - 1000), 1000)
+  // justo al terminar el ciclo vuelve a 3 días
+  assert.equal(msRestantesPromo(inicio + 3 * DIA), 3 * DIA)
+  assert.equal(msRestantesPromo(inicio + 6 * DIA), 3 * DIA)
+  // Barrido de todo diciembre cada 7 minutos: siempre entre 1 ms y 3 días
+  for (let t = inicio; t < Date.parse('2027-01-01T00:00:00-07:00'); t += 7 * 60 * 1000) {
+    const r = msRestantesPromo(t)
+    assert.ok(r > 0 && r <= 3 * DIA, `fuera de rango en ${new Date(t).toISOString()}: ${r}`)
+  }
+})
+
+test('el último ciclo se acorta para terminar el 31 de diciembre a las 23:59:59', () => {
+  // 31 días = 10 ciclos de 3 días + 1 día: el ciclo 11 empieza el 31 de dic a las 00:00 y dura 1 día
+  assert.equal(msRestantesPromo(Date.parse('2026-12-31T00:00:00-07:00')), DIA)
+  assert.equal(msRestantesPromo(antes), 2000)
+  assert.equal(msRestantesPromo(despues), 0)
+  assert.equal(msRestantesPromo(previa), 0)
+})
+
+test('precios con y sin promo (30%)', () => {
+  assert.equal(precioUnitario(489, antes), 342)
   assert.equal(precioUnitario(489, despues), 489)
-  assert.equal(precioUnitario(789, antes), 631)
+  assert.equal(precioUnitario(489, previa), 489)
+  assert.equal(precioUnitario(789, antes), 552)
+  assert.equal(precioUnitario(1000, inicio), 700)
 })
 
 test('totales: descuento por unidad redondeada y envío gratis sobre el total', () => {
   const lineas = [{ precio: 489, cantidad: 2 }, { precio: 589, cantidad: 1 }]
   const conPromo = calcularTotales(lineas, antes)
   assert.equal(conPromo.subtotal, 1567)
-  assert.equal(conPromo.total, 391 * 2 + 471)
+  assert.equal(conPromo.total, 342 * 2 + 412)
   assert.equal(conPromo.descuento, conPromo.subtotal - conPromo.total)
-  assert.equal(conPromo.envioGratis, conPromo.total >= ENVIO_GRATIS_MINIMO)
+  assert.equal(conPromo.envioGratis, false) // 1096 < 1250: el envío gratis se mide sobre el total con descuento
   const sinPromo = calcularTotales(lineas, despues)
   assert.equal(sinPromo.descuento, 0)
   assert.equal(sinPromo.total, 1567)

@@ -9,14 +9,14 @@ test('MSI: menos de $300 no muestra nada', () => {
   assert.equal(getInstallmentsInfo(NaN), null)
 })
 
-test('MSI: umbrales 300/600/900/1200', () => {
+test('MSI: umbrales 300/600/900 (máximo 9 meses)', () => {
   assert.equal(getInstallmentsInfo(300)?.meses, 3)
   assert.equal(getInstallmentsInfo(599)?.meses, 3)
   assert.equal(getInstallmentsInfo(600)?.meses, 6)
   assert.equal(getInstallmentsInfo(899)?.meses, 6)
   assert.equal(getInstallmentsInfo(900)?.meses, 9)
-  assert.equal(getInstallmentsInfo(1200)?.meses, 12)
-  assert.equal(getInstallmentsInfo(5000)?.meses, 12)
+  assert.equal(getInstallmentsInfo(1200)?.meses, 9)
+  assert.equal(getInstallmentsInfo(5000)?.meses, 9)
 })
 
 test('MSI: mensual redondeado hacia arriba y texto', () => {

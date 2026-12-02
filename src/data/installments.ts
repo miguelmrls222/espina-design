@@ -10,9 +10,8 @@ export interface PlanMsi {
   minimo: number // MXN
 }
 
-// De mayor a menor plazo: se elige el primero cuyo mínimo se alcance.
+// Solo los plazos activos en la tienda: 3, 6 y 9 meses. De mayor a menor: se elige el primero cuyo mínimo se alcance.
 export const PLANES_MSI: readonly PlanMsi[] = [
-  { meses: 12, minimo: 1200 },
   { meses: 9, minimo: 900 },
   { meses: 6, minimo: 600 },
   { meses: 3, minimo: 300 },

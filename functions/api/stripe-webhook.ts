@@ -1,7 +1,8 @@
 import { ORIGEN, emailOrigen, telefonoOrigen } from '../_lib/config'
 import { AppError, json, leerTexto, manejar } from '../_lib/http'
+import { avisarPedido } from '../_lib/pedido-correo'
 import { buscarZona, crearGuia, type DireccionEnvio } from '../_lib/skydropx'
-import { actualizarMetadataSesion, detalleEnvioDe, obtenerSesion, parsearEvento, verificarFirma } from '../_lib/stripe'
+import { actualizarMetadataSesion, detalleEnvioDe, obtenerSesion, parsearEvento, verificarFirma, type SesionStripe } from '../_lib/stripe'
 import type { Env } from '../_lib/types'
 
 const EVENTOS_ATENDIDOS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded'])
@@ -18,6 +19,18 @@ function motivoDe(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+// Correo de nuevo pedido (tienda y cliente), una sola vez por sesión. Nunca interrumpe el flujo del webhook.
+async function avisarUnaVez(env: Env, sesion: SesionStripe, guia = ''): Promise<void> {
+  if (sesion.metadata?.aviso_enviado === '1') return
+  try {
+    if (await avisarPedido(env, sesion, guia)) {
+      await actualizarMetadataSesion(env, sesion.id, { aviso_enviado: '1' })
+    }
+  } catch (error) {
+    console.error(`[webhook] aviso de pedido ${sesion.id}: ${motivoDe(error)}`)
+  }
+}
+
 async function procesarSesion(env: Env, sesionId: string): Promise<Response> {
   const sesion = await obtenerSesion(env, sesionId)
   if (sesion.payment_status !== 'paid') {
@@ -27,6 +40,7 @@ async function procesarSesion(env: Env, sesionId: string): Promise<Response> {
   const meta = sesion.metadata ?? {}
   const estado = meta.envio_estado ?? ''
   if (estado === 'creado') {
+    await avisarUnaVez(env, sesion)
     return json({ ok: true, duplicado: true })
   }
   if (estado.startsWith(PREFIJO_PROCESANDO)) {
@@ -100,6 +114,7 @@ async function procesarSesion(env: Env, sesionId: string): Promise<Response> {
       console.error(`[webhook] guía ${guia.rastreo} creada pero no se pudo marcar la sesión ${sesion.id}: ${motivoDe(error)}`)
     }
 
+    await avisarUnaVez(env, sesion, guia.rastreo)
     console.log(`[webhook] guía ${guia.rastreo || guia.id} creada para ${sesion.id}`)
     return json({ ok: true, guia: guia.rastreo })
   } catch (error) {

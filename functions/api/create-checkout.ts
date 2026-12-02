@@ -12,7 +12,7 @@ import {
 } from '../../src/data/pricing'
 import type { Producto } from '../../src/data/types'
 import { AppError, exigirMismoOrigen, json, leerJson, manejar } from '../_lib/http'
-import { validarMetadata } from '../_lib/metadata'
+import { compactarCarrito, validarMetadata } from '../_lib/metadata'
 import { cotizarEnvio } from '../_lib/skydropx'
 import { StripeError, crearSesion } from '../_lib/stripe'
 import { validarCodigoPostal, validarCorreo, validarEntero, validarTelefono } from '../_lib/validate'
@@ -114,7 +114,7 @@ export const onRequest = manejar(['POST'], async ({ request, env }) => {
     promo: promoActiva ? '1' : '0',
     envio_monto: String(costoEnvio),
     // Formato que leen el Worker de carritos abandonados y /api/recover-cart: [{ n, p, c, col }]
-    cart: JSON.stringify(
+    cart: compactarCarrito(
       lineas.map(l => ({ n: l.producto.nombre, p: precioUnitario(l.producto.precio, ahora), c: l.cantidad, col: l.color })),
     ),
   })
